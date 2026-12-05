@@ -89,6 +89,8 @@ no_role_written() { [[ -z "$(role_call)" ]] && ! has_call 'policy write' && ! ha
 new_case; run_script "demo\nstaging\n2\n\n\n\ny\n" setup
 check "a new role defaults to a 10 minute token with a 1 hour maximum" \
   "$(role_call | grep -q 'token_ttl=10m token_max_ttl=1h ' && ! has_call '8760h' && output_has 'Token TTL' && echo 0 || echo 1)"
+check "short token lifetimes keep the SecretID non-expiring with unlimited logins" \
+  "$(role_call | grep -q 'secret_id_num_uses=0 secret_id_ttl=0' && echo 0 || echo 1)"
 
 new_case; run_script "demo\nstaging\n2\n\n30m\n2h\ny\n" setup
 check "the prompts override both lifetimes" "$(role_call | grep -q 'token_ttl=30m token_max_ttl=2h ' && echo 0 || echo 1)"
@@ -372,6 +374,8 @@ check "rotate-secret-id <app> <env> issues, verifies and prints both values once
     && output_has 'not a credential, never bind it' && output_has '1 SecretID(s) still valid' \
     && output_has 'prune-secret-ids demo staging --keep accessor-new-2' && echo 0 || echo 1)"
 check "the new SecretID never appears in a command line" "$(! calls | grep -q 'new-secret-id-sentinel' && echo 0 || echo 1)"
+check "a zero SecretID TTL is reported as never expiring" \
+  "$(output_has 'Expires  : never' && echo 0 || echo 1)"
 
 new_case; EXTRA_ENV=(); run_script "" rotate-secret-id --role other-role
 check "rotate-secret-id --role works for a role with no SecretIDs yet" \

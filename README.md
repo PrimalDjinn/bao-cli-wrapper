@@ -72,6 +72,22 @@ default: `token_ttl=10m` and `token_max_ttl=1h` (renewals included). Prefer:
 - one login reused for the lifetime of the token, not one per request;
 - `auth/token/revoke-self` after a one-shot read, so the token does not outlive its use.
 
+### SecretID lifetime is separate
+
+`secret_id_ttl` controls the login credential, not the token issued after login.
+This wrapper's `setup` already sets `secret_id_ttl=0` (non-expiring) and
+`secret_id_num_uses=0` (unlimited logins), while keeping token lifetimes short.
+Zero SecretID TTL is supported; mount limits can shorten positive SecretID
+lifetimes but do not turn zero into an expiring lifetime. A role change applies
+to newly issued SecretIDs, not existing ones.
+
+This wrapper has no structured-setup validator. In bao-vault-init's structured
+setup, non-expiring SecretIDs are an explicit per-role opt-in with
+`"secret_id_ttl": 0`; its default remains thirty days. Token bounds are unchanged.
+`rotate-secret-id` preserves the role's settings and reports zero TTL as
+`Expires : never`. Non-expiring SecretIDs do not undo the short-token memory
+fix; repeated issuance can still leave old credentials to manage separately.
+
 ### Choosing longer lifetimes
 
 An app that really needs longer-lived tokens must ask for them. `setup` offers the defaults at
